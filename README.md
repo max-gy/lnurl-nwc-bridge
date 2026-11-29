@@ -36,16 +36,18 @@ See [config.example.json](config.example.json) for the available settings. The
 default configuration path is `/etc/lnurl-api/config.json`; another path can be
 selected with `-config`.
 
-Set `products_file` to a separate JSON object containing product definitions;
-see [products.example.json](products.example.json). Product IDs become the
-stable `/lnurl/{product}` endpoints. Each definition specifies a description,
-a configured receiving wallet, and either an uppercase ISO 4217 `currency` and
+Set `products_file` to a JSON object whose outer keys are logical groups and
+whose nested keys are product IDs; see
+[products.example.json](products.example.json). These become stable
+`/lnurl/{group}/{product}` endpoints, independent of the receiving wallet.
+Each definition specifies a description, a configured
+receiving wallet, and either an uppercase ISO 4217 `currency` and
 minor-unit `price` or `min_sats` and `max_sats` for a payer-selected amount such
 as a donation. For example, `100` means €1.00 with `EUR`, $1.00 with `USD`, or
 ¥100 with `JPY`.
 Restart the service after changing products. Inline `products` in the main
-configuration remains supported for compatibility, but cannot be combined with
-`products_file`.
+configuration remains supported for compatibility as ungrouped
+`/lnurl/{product}` endpoints, but cannot be combined with `products_file`.
 
 NWC pairing URIs are credentials. Configure them through separate secret files,
 not directly in the JSON configuration, environment variables, or source
@@ -60,7 +62,8 @@ configured `db_path`.
 
 | Endpoint | Purpose |
 | --- | --- |
-| `GET /lnurl/{product}` | Return LNURL-pay metadata and a quote callback |
+| `GET /lnurl/{product}` | Return metadata for an ungrouped product |
+| `GET /lnurl/{group}/{product}` | Return metadata for a grouped product |
 | `GET /quote/{id}?amount=...` | Request the invoice for a quote |
 | `GET /quote/{id}/status` | Return limited payment status |
 | `GET /healthz` | Process liveness |

@@ -18,7 +18,9 @@ func writeTestConfig(t *testing.T, name, contents string) string {
 
 func TestLoadConfigProductsFile(t *testing.T) {
 	productsPath := writeTestConfig(t, "products.json", `{
-		"coffee": {"description": "Coffee", "currency": "EUR", "price": 350, "wallet": "shop"}
+		"cafe": {
+			"coffee": {"description": "Coffee", "currency": "EUR", "price": 350, "wallet": "shop"}
+		}
 	}`)
 	configPath := writeTestConfig(t, "config.json", `{
 		"public_url": "https://pay.example.com",
@@ -31,7 +33,7 @@ func TestLoadConfigProductsFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	product, ok := cfg.Products["coffee"]
+	product, ok := cfg.Products["cafe/coffee"]
 	if !ok || product.Description != "Coffee" || product.Currency != "EUR" || product.Price != 350 || product.Wallet != "shop" {
 		t.Fatalf("unexpected products: %#v", cfg.Products)
 	}
@@ -43,9 +45,9 @@ func TestLoadConfigRejectsInvalidProductsFile(t *testing.T) {
 		products string
 		inline   string
 	}{
-		{name: "unknown product field", products: `{"coffee":{"description":"Coffee","currency":"EUR","price":350,"wallet":"shop","unexpected":true}}`},
-		{name: "invalid product", products: `{"coffee":{"description":"Coffee","currency":"EUR","price":0,"wallet":"shop"}}`},
-		{name: "unknown wallet", products: `{"coffee":{"description":"Coffee","currency":"EUR","price":350,"wallet":"other"}}`},
+		{name: "unknown product field", products: `{"cafe":{"coffee":{"description":"Coffee","currency":"EUR","price":350,"wallet":"shop","unexpected":true}}}`},
+		{name: "invalid product", products: `{"cafe":{"coffee":{"description":"Coffee","currency":"EUR","price":0,"wallet":"shop"}}}`},
+		{name: "unknown wallet", products: `{"cafe":{"coffee":{"description":"Coffee","currency":"EUR","price":350,"wallet":"other"}}}`},
 		{name: "multiple JSON values", products: `{} {}`},
 		{name: "inline products also configured", products: `{}`, inline: `,"products":{"coffee":{"description":"Coffee","currency":"EUR","price":350,"wallet":"shop"}}`},
 	} {

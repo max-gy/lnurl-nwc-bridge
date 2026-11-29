@@ -251,6 +251,24 @@ func newQuote(t *testing.T, handler http.Handler) (string, string) {
 	return callback, stringField(t, data, "metadata")
 }
 
+func TestGroupedProductEndpoint(t *testing.T) {
+	wallet := &fakeWallet{}
+	api, handler := newTestAPI(t, wallet)
+	api.cfg.Products["cafe/coffee"] = api.cfg.Products["coffee"]
+	delete(api.cfg.Products, "coffee")
+
+	data := getJSON(t, handler, "/lnurl/cafe/coffee")
+	if stringField(t, data, "tag") != "payRequest" {
+		t.Fatalf("grouped product did not return LNURL metadata: %v", data)
+	}
+	for _, path := range []string{"/lnurl/coffee", "/lnurl/other/coffee"} {
+		data := getJSON(t, handler, path)
+		if stringField(t, data, "status") != "ERROR" || stringField(t, data, "reason") != "unknown product" {
+			t.Fatalf("unexpected response for %s: %v", path, data)
+		}
+	}
+}
+
 func TestVariableAmountDonation(t *testing.T) {
 	wallet := &fakeWallet{}
 	api, handler := newTestAPI(t, wallet)

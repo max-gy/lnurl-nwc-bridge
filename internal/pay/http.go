@@ -37,13 +37,15 @@ func NewAPI(cfg Config, store *Store, prices PriceSource, wallets map[string]Wal
 func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
 	quoteLimiter := a.quoteLimiter()
-	mux.HandleFunc("GET /lnurl/{product}", func(w http.ResponseWriter, r *http.Request) {
+	quote := func(w http.ResponseWriter, r *http.Request) {
 		if !quoteLimiter.Allow() {
 			a.fail(w, "too many quote requests; try again later", errors.New("quote request rate exceeded"))
 			return
 		}
 		a.metadata(w, r)
-	})
+	}
+	mux.HandleFunc("GET /lnurl/{product}", quote)
+	mux.HandleFunc("GET /lnurl/{group}/{product}", quote)
 	mux.HandleFunc("GET /quote/{id}", a.invoice)
 	mux.HandleFunc("GET /quote/{id}/status", a.status)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -109,7 +111,11 @@ func (a *API) fail(w http.ResponseWriter, reason string, err error) {
 }
 
 func (a *API) metadata(w http.ResponseWriter, r *http.Request) {
-	p, ok := a.cfg.Products[r.PathValue("product")]
+	key := r.PathValue("product")
+	if group := r.PathValue("group"); group != "" {
+		key = group + "/" + key
+	}
+	p, ok := a.cfg.Products[key]
 	if !ok {
 		a.fail(w, "unknown product", errors.New("product not configured"))
 		return

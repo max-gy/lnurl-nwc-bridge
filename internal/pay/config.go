@@ -86,14 +86,24 @@ func loadProducts(path string) (map[string]Product, error) {
 		return nil, fmt.Errorf("open products file: %w", err)
 	}
 	defer f.Close()
-	var products map[string]Product
+	var groups map[string]map[string]Product
 	d := json.NewDecoder(io.LimitReader(f, 1<<20))
 	d.DisallowUnknownFields()
-	if err := d.Decode(&products); err != nil {
+	if err := d.Decode(&groups); err != nil {
 		return nil, fmt.Errorf("decode products file: %w", err)
 	}
 	if err := d.Decode(new(any)); err != io.EOF {
 		return nil, errors.New("products file must contain exactly one JSON object")
+	}
+	products := make(map[string]Product)
+	for group, entries := range groups {
+		for id, product := range entries {
+			key := group + "/" + id
+			if _, exists := products[key]; exists {
+				return nil, errors.New("duplicate product endpoint")
+			}
+			products[key] = product
+		}
 	}
 	return products, nil
 }
@@ -133,8 +143,11 @@ func (c Config) Validate() error {
 		}
 	}
 	for id, p := range c.Products {
-		if !identifier.MatchString(id) || p.Description == "" || len(p.Description) > 1024 {
-			return errors.New("invalid product identifier or description")
+		group, productID, grouped := strings.Cut(id, "/")
+		if (!grouped && !identifier.MatchString(id)) ||
+			(grouped && (!identifier.MatchString(group) || !identifier.MatchString(productID))) ||
+			p.Description == "" || len(p.Description) > 1024 {
+			return errors.New("invalid product group, identifier or description")
 		}
 		fixed := p.Currency != "" || p.Price != 0
 		variable := p.MinSats > 0 || p.MaxSats > 0
