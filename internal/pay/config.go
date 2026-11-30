@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/btcsuite/btcd/btcutil/bech32"
 	"golang.org/x/text/currency"
 )
 
@@ -44,6 +45,7 @@ type Config struct {
 	Wallets               map[string]WalletConfig `json:"wallets"`
 	ProductsFile          string                  `json:"products_file"`
 	Products              map[string]Product      `json:"products"`
+	EncodedLNURLs         map[string]string       `json:"-"`
 }
 
 var identifier = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
@@ -77,7 +79,22 @@ func LoadConfig(path string) (Config, error) {
 		}
 		cfg.Products = products
 	}
-	return cfg, cfg.Validate()
+	if err := cfg.Validate(); err != nil {
+		return cfg, err
+	}
+	cfg.EncodedLNURLs = make(map[string]string, len(cfg.Products))
+	for id := range cfg.Products {
+		data, err := bech32.ConvertBits([]byte(strings.TrimSuffix(cfg.PublicURL, "/")+"/lnurl/"+id), 8, 5, true)
+		if err != nil {
+			return cfg, fmt.Errorf("encode product LNURL: %w", err)
+		}
+		encoded, err := bech32.Encode("lnurl", data)
+		if err != nil {
+			return cfg, fmt.Errorf("encode product LNURL: %w", err)
+		}
+		cfg.EncodedLNURLs[id] = "lightning:" + strings.ToUpper(encoded)
+	}
+	return cfg, nil
 }
 
 func loadProducts(path string) (map[string]Product, error) {

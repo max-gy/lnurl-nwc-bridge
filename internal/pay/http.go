@@ -46,6 +46,21 @@ func (a *API) Handler() http.Handler {
 	}
 	mux.HandleFunc("GET /lnurl/{product}", quote)
 	mux.HandleFunc("GET /lnurl/{group}/{product}", quote)
+	encoded := func(w http.ResponseWriter, r *http.Request) {
+		key := strings.TrimSuffix(r.PathValue("product"), "/encoded")
+		if group := r.PathValue("group"); group != "" {
+			key = group + "/" + key
+		}
+		value, ok := a.cfg.EncodedLNURLs[key]
+		if !ok {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "product not configured"})
+			return
+		}
+		w.Header().Set("Cache-Control", "public, max-age=86400, immutable")
+		writeJSON(w, http.StatusOK, map[string]string{"lnurl": value})
+	}
+	mux.HandleFunc("GET /lnurl/{product}/encoded", encoded)
+	mux.HandleFunc("GET /lnurl/{group}/{product}/encoded", encoded)
 	mux.HandleFunc("GET /quote/{id}", a.invoice)
 	mux.HandleFunc("GET /quote/{id}/status", a.status)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -65,7 +80,7 @@ func (a *API) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		if r.URL.Path == "/healthz" || r.URL.Path == "/readyz" {
+		if r.URL.Path == "/healthz" || r.URL.Path == "/readyz" || strings.HasSuffix(r.URL.Path, "/encoded") {
 			mux.ServeHTTP(w, r)
 			return
 		}

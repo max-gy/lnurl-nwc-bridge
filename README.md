@@ -64,12 +64,16 @@ configured `db_path`.
 | --- | --- |
 | `GET /lnurl/{product}` | Return metadata for an ungrouped product |
 | `GET /lnurl/{group}/{product}` | Return metadata for a grouped product |
+| `GET /lnurl/{product}/encoded` | Return the precomputed `lightning:LNURL...` value |
+| `GET /lnurl/{group}/{product}/encoded` | Return a grouped product's encoded LNURL |
 | `GET /quote/{id}?amount=...` | Request the invoice for a quote |
 | `GET /quote/{id}/status` | Return limited payment status |
 | `GET /healthz` | Process liveness |
 | `GET /readyz` | NWC connection and capability readiness |
 
-Amounts in callbacks are millisatoshis. Quote IDs are unpredictable bearer
+Encoded LNURLs are computed once during startup and served with immutable
+caching; they do not create quotes or contact wallets. Amounts in callbacks are
+millisatoshis. Quote IDs are unpredictable bearer
 capabilities for their limited callback and status operations; do not publish
 or log them unnecessarily.
 

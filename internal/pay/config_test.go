@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -36,6 +37,9 @@ func TestLoadConfigProductsFile(t *testing.T) {
 	product, ok := cfg.Products["cafe/coffee"]
 	if !ok || product.Description != "Coffee" || product.Currency != "EUR" || product.Price != 350 || product.Wallet != "shop" {
 		t.Fatalf("unexpected products: %#v", cfg.Products)
+	}
+	if !strings.HasPrefix(cfg.EncodedLNURLs["cafe/coffee"], "lightning:LNURL1") {
+		t.Fatalf("LNURL was not precomputed: %#v", cfg.EncodedLNURLs)
 	}
 }
 

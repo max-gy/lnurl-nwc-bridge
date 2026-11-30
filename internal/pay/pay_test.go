@@ -21,6 +21,7 @@ import (
 
 	"github.com/btcsuite/btcd/btcec/v2"
 	"github.com/btcsuite/btcd/btcec/v2/ecdsa"
+	"github.com/btcsuite/btcd/btcutil/bech32"
 	"github.com/btcsuite/btcd/chaincfg"
 	"github.com/lightningnetwork/lnd/lnwire"
 	"github.com/lightningnetwork/lnd/zpay32"
@@ -266,6 +267,43 @@ func TestGroupedProductEndpoint(t *testing.T) {
 		if stringField(t, data, "status") != "ERROR" || stringField(t, data, "reason") != "unknown product" {
 			t.Fatalf("unexpected response for %s: %v", path, data)
 		}
+	}
+}
+
+func TestEncodedLNURLEndpoint(t *testing.T) {
+	wallet := &fakeWallet{offline: true}
+	api, handler := newTestAPI(t, wallet)
+	api.cfg.EncodedLNURLs = map[string]string{"coffee": "lightning:LNURL1TEST"}
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/lnurl/coffee/encoded", nil))
+	if rec.Code != http.StatusOK || rec.Header().Get("Cache-Control") != "public, max-age=86400, immutable" {
+		t.Fatalf("unexpected encoded LNURL response: %d %s", rec.Code, rec.Header())
+	}
+	var response map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil || response["lnurl"] != "lightning:LNURL1TEST" {
+		t.Fatalf("unexpected encoded LNURL: %s", rec.Body.String())
+	}
+}
+
+func TestPrecomputedLNURLRoundTrip(t *testing.T) {
+	configPath := writeTestConfig(t, "config.json", `{
+		"public_url": "https://pay.example.com",
+		"db_path": "/var/lib/lnurl-api/quotes.db",
+		"wallets": {"shop": {"nwc_uri_file": "/run/secrets/nwc"}},
+		"products": {"coffee": {"description": "Coffee", "currency": "EUR", "price": 100, "wallet": "shop"}}
+	}`)
+	cfg, err := LoadConfig(configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encoded := strings.TrimPrefix(cfg.EncodedLNURLs["coffee"], "lightning:")
+	hrp, data, err := bech32.DecodeNoLimit(encoded)
+	if err != nil || hrp != "lnurl" {
+		t.Fatalf("invalid LNURL encoding: %q %v", hrp, err)
+	}
+	decoded, err := bech32.ConvertBits(data, 5, 8, false)
+	if err != nil || string(decoded) != "https://pay.example.com/lnurl/coffee" {
+		t.Fatalf("unexpected decoded LNURL: %q %v", decoded, err)
 	}
 }
 
