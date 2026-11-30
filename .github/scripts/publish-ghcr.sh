@@ -75,4 +75,4 @@ printf '\nPublished tags:\n  %s:%s\n  %s:sha-%s\n' \
   "$image" "$version" "$image" "$commit"
 printf '\nImmutable manifest digest:\n'
 docker buildx imagetools inspect "$image:$version" --format '{{.Manifest.Digest}}'
-printf '\nEnsure the GHCR package is public before deploying with Cosmos.\n'
+printf '\nEnsure the GHCR package is public before deploying.\n'
