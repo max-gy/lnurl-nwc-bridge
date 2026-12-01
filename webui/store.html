@@ -25,9 +25,13 @@
       <ul role="list">
         {{range .Products}}
         <li>
-          <p class="description">{{.Description}}</p>
-          <p class="price">{{.Price}}</p>
-          <a href="{{.LNURL}}">Pay with Lightning</a>
+          <a href="{{.LNURL}}">
+            <p class="description">{{.Description}}</p>
+            <div>
+              <p class="price price--sats">{{.Sats}}</p>
+              {{if ne .Price .Sats}}<p class="price">{{.Price}}</p>{{end}}
+            </div>
+          </a>
         </li>
         {{end}}
       </ul>

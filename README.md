@@ -16,7 +16,7 @@ wallet recovery material.
 - Invoice amount, metadata, network, signature, and expiry validation.
 - Persistent quote state using embedded bbolt storage.
 - Payment-status, liveness, and readiness endpoints.
-- Optional dependency-free HTML storefronts with Lightning payment buttons.
+- Optional dependency-free HTML storefronts with clickable Lightning payment cards.
 - Request limits and bounded quote storage.
 
 ## How it works
@@ -54,7 +54,12 @@ Set `"webui": true` on a wallet to include its products in the HTML storefront.
 Products are visible by default; set `"hidden": true` on an individual product
 to omit it from the storefront without disabling its LNURL endpoint. The
 storefront uses the precomputed `lightning:LNURL...` payment links and does not
-create quotes or contact wallets when the page loads. Set the top-level
+create quotes or contact wallets when the page loads. Fiat-priced items display
+an estimated sats amount alongside the fiat price. Reload the page to refresh
+the estimate. Storefront and checkout both reject rates older than
+`rate_max_age_seconds`; if no fresh rate is available, the storefront shows
+the fiat price without an estimate. Checkout calculates the final sats amount
+at quote time. Sats-priced items show their configured amount or range. Set the top-level
 `webui_title` to name the combined store; it defaults to `Lightning store`.
 Each product group is a separate storefront at `/lnurl/{group}/store` (also
 available as `/lnur/{group}/store`). Give it a distinct name with
@@ -72,7 +77,7 @@ Customize [webui/store.html](webui/store.html) and
 `/etc/lnurl-api/webui/store.html` and `/etc/lnurl-api/webui/store.css`.
 The template uses Go's `html/template` syntax and receives `Title`, `Stylesheet`,
 and `Groups`; each group has `Name` and `Products`, with `Description`, `Price`,
-and `LNURL`. Use `<link rel="stylesheet" href="{{.Stylesheet}}">` to select the
+`Sats`, and `LNURL`. Use `<link rel="stylesheet" href="{{.Stylesheet}}">` to select the
 correct stylesheet automatically. The global stylesheet is served at
 `/webui/store.css`; group stylesheets use `/webui/{group}/store.css`.
 

@@ -1,6 +1,7 @@
 package pay
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -62,10 +63,30 @@ func TestStorefrontFiltersProductsAndEscapesHTML(t *testing.T) {
 	if strings.Contains(rec.Body.String(), "Coffee") {
 		t.Fatal("support storefront contains café products")
 	}
+
 	for _, path := range []string{"/lnurl/other/store", "/lnurl/coffee/store"} {
 		if rec := storefrontRequest(handler, path); rec.Code != http.StatusNotFound {
 			t.Fatalf("storefront %s returned %d; want 404", path, rec.Code)
 		}
+	}
+}
+
+func TestStorefrontFiatEstimate(t *testing.T) {
+	api, handler := newTestAPI(t, &fakeWallet{})
+	api.cfg.Wallets = map[string]WalletConfig{"shop": {WebUI: true}}
+	api.cfg.WebUITemplateFile = "../../webui/store.html"
+	api.cfg.Products = map[string]Product{
+		"coffee": {Description: "Coffee", Currency: "EUR", Price: 350, Wallet: "shop"},
+	}
+	api.cfg.EncodedLNURLs = map[string]string{"coffee": "lightning:LNURL1COFFEE"}
+
+	requireContains(t, storefrontRequest(handler, "/lnurl/store").Body.String(),
+		`<a href="lightning:LNURL1COFFEE">`, "5000 sats", "€ 3.50")
+	api.rates = fixedRates{err: errors.New("stale exchange rate")}
+	body := storefrontRequest(handler, "/lnurl/store").Body.String()
+	requireContains(t, body, "Sats estimate unavailable", "€ 3.50")
+	if strings.Contains(body, "5000 sats") {
+		t.Fatal("storefront displayed a stale sats estimate")
 	}
 }
 

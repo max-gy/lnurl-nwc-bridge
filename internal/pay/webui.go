@@ -2,8 +2,10 @@ package pay
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"html/template"
+	"math/big"
 	"net/http"
 	"os"
 	"sort"
@@ -17,6 +19,7 @@ import (
 type storefrontProduct struct {
 	Description string
 	Price       string
+	Sats        string
 	LNURL       template.URL
 }
 
@@ -38,6 +41,9 @@ func (a *API) storefront(w http.ResponseWriter, r *http.Request) {
 		page.Stylesheet = "/webui/" + group + "/store.css"
 	}
 	groups := make(map[string][]storefrontProduct)
+	ctx, cancel := context.WithTimeout(r.Context(), a.cfg.Timeout())
+	defer cancel()
+	rates := make(map[string]*big.Rat)
 	for id, product := range a.cfg.Products {
 		productGroup, _, grouped := strings.Cut(id, "/")
 		if product.Hidden || !a.cfg.Wallets[product.Wallet].WebUI ||
@@ -52,11 +58,35 @@ func (a *API) storefront(w http.ResponseWriter, r *http.Request) {
 		if grouped {
 			name = productGroup
 		}
-		groups[name] = append(groups[name], storefrontProduct{
+		item := storefrontProduct{
 			Description: product.Description,
 			Price:       storefrontPrice(product),
 			LNURL:       template.URL(lnurl),
-		})
+		}
+		if product.Currency == "" {
+			item.Sats = item.Price
+		} else {
+			rate, seen := rates[product.Currency]
+			if !seen {
+				var err error
+				rate, err = a.rates.FiatPerBTC(ctx, product.Currency)
+				if err != nil {
+					a.log.Warn("Cannot load storefront exchange rate", "currency", product.Currency, "error", err)
+					rate = nil
+				}
+				rates[product.Currency] = rate
+			}
+			item.Sats = "Sats estimate unavailable"
+			if rate != nil {
+				msats, err := QuoteMSats(product.Currency, product.Price, rate)
+				if err != nil {
+					a.log.Warn("Cannot estimate storefront price", "product", id, "error", err)
+				} else {
+					item.Sats = "≈ " + formatSats(msats/1000) + " sats"
+				}
+			}
+		}
+		groups[name] = append(groups[name], item)
 	}
 	if len(groups) == 0 {
 		http.NotFound(w, r)

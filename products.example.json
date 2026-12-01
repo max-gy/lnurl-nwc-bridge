@@ -6,6 +6,12 @@
       "price": 100,
       "wallet": "shop",
       "hidden": false
+    },
+    "espresso": {
+      "description": "Espresso",
+      "min_sats": 5000,
+      "max_sats": 5000,
+      "wallet": "shop"
     }
   },
   "support": {
