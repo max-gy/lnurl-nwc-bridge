@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{{.Title}}</title>
+  <link rel="stylesheet" href="{{.Stylesheet}}">
+</head>
+<body>
+  <main>
+    <h1>{{.Title}}</h1>
+    {{range .Groups}}
+      {{if .Name}}<h2>{{.Name}}</h2>{{end}}
+      <ul>
+        {{range .Products}}
+        <li>
+          <p class="description">{{.Description}}</p>
+          <p class="price">{{.Price}}</p>
+          <a href="{{.LNURL}}">Pay with Lightning</a>
+        </li>
+        {{end}}
+      </ul>
+    {{end}}
+  </main>
+  <footer>Payments are processed by your Lightning wallet.</footer>
+</body>
+</html>

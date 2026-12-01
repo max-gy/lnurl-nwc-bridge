@@ -46,6 +46,12 @@ func (a *API) Handler() http.Handler {
 	}
 	mux.HandleFunc("GET /lnurl/{product}", quote)
 	mux.HandleFunc("GET /lnurl/{group}/{product}", quote)
+	mux.HandleFunc("GET /lnurl/store", a.storefront)
+	mux.HandleFunc("GET /lnurl/{group}/store", a.storefront)
+	mux.HandleFunc("GET /lnur/store", a.storefront)
+	mux.HandleFunc("GET /lnur/{group}/store", a.storefront)
+	mux.HandleFunc("GET /webui/store.css", a.storefrontCSS)
+	mux.HandleFunc("GET /webui/{group}/store.css", a.storefrontCSS)
 	encoded := func(w http.ResponseWriter, r *http.Request) {
 		key := strings.TrimSuffix(r.PathValue("product"), "/encoded")
 		if group := r.PathValue("group"); group != "" {

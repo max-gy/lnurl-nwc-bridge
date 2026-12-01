@@ -1,0 +1,75 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+h1 {
+  margin-bottom: 2rem;
+}
+
+h2 {
+  margin-top: 2rem;
+  font-size: 1.1rem;
+  text-transform: capitalize;
+}
+
+ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 0.75rem;
+}
+
+.description {
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.price {
+  margin: 0;
+  font-weight: 600;
+}
+
+a {
+  display: block;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: #f7931a;
+  color: #17120c;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+
+footer {
+  margin-top: 2rem;
+  opacity: 0.75;
+}
+
+@media (max-width: 600px) {
+  ul {
+    grid-template-columns: 1fr;
+  }
+}

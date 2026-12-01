@@ -27,7 +27,11 @@ func TestLoadConfigProductsFile(t *testing.T) {
 		"public_url": "https://pay.example.com",
 		"db_path": "/var/lib/lnurl-api/quotes.db",
 		"products_file": `+strconv.Quote(productsPath)+`,
-		"wallets": {"shop": {"nwc_uri_file": "/run/secrets/nwc"}}
+		"webui_title": "Satoshi's Corner",
+		"webui_stores": {"cafe": {"title": "Satoshi's Café", "template_file": "/mnt/cafe.html", "css_file": "/mnt/cafe.css"}},
+		"webui_template_file": "/mnt/store.html",
+		"webui_css_file": "/mnt/store.css",
+		"wallets": {"shop": {"nwc_uri_file": "/run/secrets/nwc", "webui": true}}
 	}`)
 
 	cfg, err := LoadConfig(configPath)
@@ -37,6 +41,17 @@ func TestLoadConfigProductsFile(t *testing.T) {
 	product, ok := cfg.Products["cafe/coffee"]
 	if !ok || product.Description != "Coffee" || product.Currency != "EUR" || product.Price != 350 || product.Wallet != "shop" {
 		t.Fatalf("unexpected products: %#v", cfg.Products)
+	}
+	if !cfg.Wallets["shop"].WebUI {
+		t.Fatal("wallet webui setting was not loaded")
+	}
+	cafe := cfg.WebUIStores["cafe"]
+	if cfg.WebUITitle != "Satoshi's Corner" || cafe.Title != "Satoshi's Café" ||
+		cafe.TemplateFile != "/mnt/cafe.html" || cafe.CSSFile != "/mnt/cafe.css" {
+		t.Fatalf("storefront settings were not loaded: %#v", cfg)
+	}
+	if cfg.WebUITemplateFile != "/mnt/store.html" || cfg.WebUICSSFile != "/mnt/store.css" {
+		t.Fatalf("storefront asset paths were not loaded: %#v", cfg)
 	}
 	if !strings.HasPrefix(cfg.EncodedLNURLs["cafe/coffee"], "lightning:LNURL1") {
 		t.Fatalf("LNURL was not precomputed: %#v", cfg.EncodedLNURLs)
@@ -103,6 +118,27 @@ func TestValidateVariableAmountProduct(t *testing.T) {
 				t.Fatalf("Validate() error = %v; valid = %v", err, tt.valid)
 			}
 		})
+	}
+}
+
+func TestLoadConfigHiddenProduct(t *testing.T) {
+	productsPath := writeTestConfig(t, "products.json", `{
+		"cafe": {
+			"coffee": {"description": "Coffee", "currency": "EUR", "price": 350, "wallet": "shop", "hidden": true}
+		}
+	}`)
+	configPath := writeTestConfig(t, "config.json", `{
+		"public_url": "https://pay.example.com",
+		"db_path": "/var/lib/lnurl-api/quotes.db",
+		"products_file": `+strconv.Quote(productsPath)+`,
+		"wallets": {"shop": {"nwc_uri_file": "/run/secrets/nwc"}}
+	}`)
+	cfg, err := LoadConfig(configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Products["cafe/coffee"].Hidden {
+		t.Fatal("hidden product setting was not loaded")
 	}
 }
 

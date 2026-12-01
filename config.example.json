@@ -13,8 +13,20 @@
   "wallets": {
     "shop": {
       "nwc_uri_file": "/run/secrets/nwc",
-      "allow_legacy_nip04": true
+      "allow_legacy_nip04": true,
+      "webui": true
     }
   },
-  "products_file": "/etc/lnurl-api/products.json"
+  "products_file": "/etc/lnurl-api/products.json",
+  "webui_title": "My Lightning Store",
+  "webui_stores": {
+    "cafe": {
+      "title": "Satoshi's Café",
+      "template_file": "/etc/lnurl-api/webui/cafe.html",
+      "css_file": "/etc/lnurl-api/webui/cafe.css"
+    },
+    "support": {"title": "Support Our Work"}
+  },
+  "webui_template_file": "/etc/lnurl-api/webui/store.html",
+  "webui_css_file": "/etc/lnurl-api/webui/store.css"
 }

@@ -19,6 +19,13 @@ import (
 type WalletConfig struct {
 	URIFile          string `json:"nwc_uri_file"`
 	AllowLegacyNIP04 bool   `json:"allow_legacy_nip04"`
+	WebUI            bool   `json:"webui"`
+}
+
+type WebUIStoreConfig struct {
+	Title        string `json:"title"`
+	TemplateFile string `json:"template_file"`
+	CSSFile      string `json:"css_file"`
 }
 
 type Product struct {
@@ -28,24 +35,29 @@ type Product struct {
 	MinSats     int64  `json:"min_sats,omitempty"`
 	MaxSats     int64  `json:"max_sats,omitempty"`
 	Wallet      string `json:"wallet"`
+	Hidden      bool   `json:"hidden,omitempty"`
 }
 
 type Config struct {
-	Listen                string                  `json:"listen"`
-	PublicURL             string                  `json:"public_url"`
-	DBPath                string                  `json:"db_path"`
-	Network               string                  `json:"network"`
-	QuoteTTLSeconds       int                     `json:"quote_ttl_seconds"`
-	InvoiceTTLSeconds     int                     `json:"invoice_ttl_seconds"`
-	RequestTimeoutSeconds int                     `json:"request_timeout_seconds"`
-	RateMaxAgeSeconds     int                     `json:"rate_max_age_seconds"`
-	RequestsPerSecond     float64                 `json:"requests_per_second"`
-	Burst                 int                     `json:"burst"`
-	MaxQuotes             int                     `json:"max_quotes"`
-	Wallets               map[string]WalletConfig `json:"wallets"`
-	ProductsFile          string                  `json:"products_file"`
-	Products              map[string]Product      `json:"products"`
-	EncodedLNURLs         map[string]string       `json:"-"`
+	Listen                string                      `json:"listen"`
+	PublicURL             string                      `json:"public_url"`
+	DBPath                string                      `json:"db_path"`
+	Network               string                      `json:"network"`
+	QuoteTTLSeconds       int                         `json:"quote_ttl_seconds"`
+	InvoiceTTLSeconds     int                         `json:"invoice_ttl_seconds"`
+	RequestTimeoutSeconds int                         `json:"request_timeout_seconds"`
+	RateMaxAgeSeconds     int                         `json:"rate_max_age_seconds"`
+	RequestsPerSecond     float64                     `json:"requests_per_second"`
+	Burst                 int                         `json:"burst"`
+	MaxQuotes             int                         `json:"max_quotes"`
+	Wallets               map[string]WalletConfig     `json:"wallets"`
+	ProductsFile          string                      `json:"products_file"`
+	WebUITitle            string                      `json:"webui_title"`
+	WebUIStores           map[string]WebUIStoreConfig `json:"webui_stores"`
+	WebUITemplateFile     string                      `json:"webui_template_file"`
+	WebUICSSFile          string                      `json:"webui_css_file"`
+	Products              map[string]Product          `json:"products"`
+	EncodedLNURLs         map[string]string           `json:"-"`
 }
 
 var identifier = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
@@ -55,6 +67,9 @@ func LoadConfig(path string) (Config, error) {
 		Listen: ":8080", Network: "mainnet",
 		QuoteTTLSeconds: 120, InvoiceTTLSeconds: 300, RequestTimeoutSeconds: 15,
 		RateMaxAgeSeconds: 120, RequestsPerSecond: 5, Burst: 20, MaxQuotes: 10000,
+		WebUITitle:        "Lightning store",
+		WebUITemplateFile: "/etc/lnurl-api/webui/store.html",
+		WebUICSSFile:      "/etc/lnurl-api/webui/store.css",
 	}
 	f, err := os.Open(path)
 	if err != nil {
@@ -157,6 +172,11 @@ func (c Config) Validate() error {
 	for name, w := range c.Wallets {
 		if !identifier.MatchString(name) || w.URIFile == "" {
 			return errors.New("wallet names must be identifiers and nwc_uri_file is required")
+		}
+	}
+	for group, store := range c.WebUIStores {
+		if !identifier.MatchString(group) || group == "store" || len(store.Title) > 200 {
+			return errors.New("webui_stores keys must be product groups with titles of at most 200 characters")
 		}
 	}
 	for id, p := range c.Products {
