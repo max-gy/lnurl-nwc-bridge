@@ -28,7 +28,7 @@
           <a href="{{.LNURL}}">
             <p class="description">{{.Description}}</p>
             <div>
-              <p class="price price--sats">{{.Sats}}</p>
+              <p class="price price--sats"{{if ne .Price .Sats}} data-sats-estimate{{end}}>{{.Sats}}</p>
               {{if ne .Price .Sats}}<p class="price">{{.Price}}</p>{{end}}
             </div>
           </a>
@@ -39,5 +39,38 @@
     {{end}}
   </main>
   <footer>Payments are processed by your Lightning wallet.</footer>
+  <script nonce="{{.ScriptNonce}}">
+    const estimates = (root) => new Map(
+      Array.from(root.querySelectorAll("[data-sats-estimate]"), (price) =>
+        [price.closest("a").getAttribute("href"), price])
+    );
+    const prices = estimates(document);
+    if (prices.size) {
+      let pending = false;
+      async function refreshPrices() {
+        if (document.hidden || pending) return;
+        pending = true;
+        try {
+          const response = await fetch(location.href, {
+            cache: "no-store",
+            signal: AbortSignal.timeout(25_000)
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const page = new DOMParser().parseFromString(await response.text(), "text/html");
+          const updated = estimates(page);
+          for (const [link, price] of prices) {
+            price.textContent = updated.get(link)?.textContent ?? "Sats estimate unavailable";
+          }
+        } catch (error) {
+          console.warn("Could not refresh sats estimates", error);
+          for (const price of prices.values()) price.textContent = "Sats estimate unavailable";
+        } finally {
+          pending = false;
+        }
+      }
+      setInterval(refreshPrices, 30_000);
+      document.addEventListener("visibilitychange", refreshPrices);
+    }
+  </script>
 </body>
 </html>

@@ -3,6 +3,7 @@ package pay
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"fmt"
 	"html/template"
 	"math/big"
@@ -29,14 +30,16 @@ type storefrontGroup struct {
 }
 
 type storefrontPage struct {
-	Title      string
-	Stylesheet string
-	Groups     []storefrontGroup
+	ScriptNonce string
+	Title       string
+	Stylesheet  string
+	Groups      []storefrontGroup
 }
 
 func (a *API) storefront(w http.ResponseWriter, r *http.Request) {
 	group := r.PathValue("group")
 	page := storefrontPage{Title: a.storefrontTitle(group), Stylesheet: "/webui/store.css"}
+	page.ScriptNonce = rand.Text()
 	if group != "" {
 		page.Stylesheet = "/webui/" + group + "/store.css"
 	}
@@ -114,7 +117,7 @@ func (a *API) storefront(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'nonce-"+page.ScriptNonce+"'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	_, _ = body.WriteTo(w)
 }

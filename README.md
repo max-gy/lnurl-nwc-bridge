@@ -55,8 +55,9 @@ Products are visible by default; set `"hidden": true` on an individual product
 to omit it from the storefront without disabling its LNURL endpoint. The
 storefront uses the precomputed `lightning:LNURL...` payment links and does not
 create quotes or contact wallets when the page loads. Fiat-priced items display
-an estimated sats amount alongside the fiat price. Reload the page to refresh
-the estimate. Storefront and checkout both reject rates older than
+an estimated sats amount alongside the fiat price. The default storefront
+refreshes fiat-to-sats estimates every 30 seconds while the tab is visible,
+without reloading the page. Storefront and checkout both reject rates older than
 `rate_max_age_seconds`; if no fresh rate is available, the storefront shows
 the fiat price without an estimate. Checkout calculates the final sats amount
 at quote time. Sats-priced items show their configured amount or range. Set the top-level
