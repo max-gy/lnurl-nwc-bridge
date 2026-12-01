@@ -1,43 +1,36 @@
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
   font-family: system-ui, sans-serif;
-  --page: #f6f5f0;
-  --surface: #fff;
-  --ink: #191b18;
-  --muted: #555b52;
-  --border: #dedfd6;
+  --page: #080808;
+  --surface: linear-gradient(145deg, #171717, #0d0d0d);
+  --ink: #f5f6ef;
+  --muted: #b6beaf;
+  --border: #303030;
   --accent: #e8fa85;
-  --focus: #426000;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #141712;
-    --surface: #20241d;
-    --ink: #f5f6ef;
-    --muted: #b6beaf;
-    --border: #393f34;
-    --focus: #e8fa85;
-  }
+  --button: #ff9a32;
+  --button-hover: #ffb05e;
 }
 
 * {
   box-sizing: border-box;
 }
 
+html {
+  min-height: 100%;
+  background: linear-gradient(160deg, #151515, var(--page) 65%);
+}
+
 body {
   margin: 0 auto;
   max-width: 70rem;
   padding: clamp(1rem, 4vw, 3rem);
-  background: var(--page);
   color: var(--ink);
 }
 
 .store-header {
   padding: clamp(1.5rem, 6vw, 4rem);
-  border: 1px solid #414a37;
-  border-radius: 1.75rem;
-  background: radial-gradient(ellipse at top right, #414f2f, transparent 70%), #20271d;
+  border: 1px solid var(--border);
+  background: radial-gradient(ellipse at top right, #242424, transparent 70%), #101010;
   color: #f5f6ef;
 }
 
@@ -46,7 +39,6 @@ body {
   place-items: center;
   width: 3.25rem;
   aspect-ratio: 1;
-  border-radius: 1rem;
   background: var(--accent);
   color: #20271d;
 }
@@ -101,7 +93,6 @@ h1 {
   gap: 0.85rem;
   padding: clamp(1.25rem, 3vw, 1.75rem);
   border: 1px solid var(--border);
-  border-radius: 1.25rem;
   background: var(--surface);
 }
 
@@ -125,22 +116,21 @@ h1 {
   display: block;
   margin-top: 0.4rem;
   padding: 0.85rem 1rem;
-  border-radius: 0.75rem;
-  background: var(--accent);
-  color: #20271d;
+  background: var(--button);
+  color: #1c1208;
   font-weight: 750;
   text-align: center;
   text-decoration: none;
 }
 
 .catalog a:hover {
-  background: #d9ef67;
+  background: var(--button-hover);
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
 
 .catalog a:focus-visible {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 
