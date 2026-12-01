@@ -61,7 +61,10 @@ available as `/lnur/{group}/store`). Give it a distinct name with
 `"webui_stores": {"cafe": {"title": "Satoshi's Café"}}`; without an override,
 its title is `{group} · {webui_title}`. Products belong to the group containing
 them in `products.json`, so different groups can present entirely different
-catalogs. Restart the service after changing titles or products.
+catalogs. Set `"hide_group_name": true` in a group's `webui_stores` entry to
+omit its group heading from both its own storefront and the combined storefront;
+the heading is shown by default. Restart the service after changing titles,
+group-name visibility, or products.
 
 Customize [webui/store.html](webui/store.html) and
 [webui/store.css](webui/store.css), then mount them read-only at the paths in

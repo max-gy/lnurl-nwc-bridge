@@ -25,7 +25,7 @@
       "template_file": "/etc/lnurl-api/webui/cafe.html",
       "css_file": "/etc/lnurl-api/webui/cafe.css"
     },
-    "support": {"title": "Support Our Work"}
+    "support": {"title": "Support Our Work", "hide_group_name": true}
   },
   "webui_template_file": "/etc/lnurl-api/webui/store.html",
   "webui_css_file": "/etc/lnurl-api/webui/store.css"

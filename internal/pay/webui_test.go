@@ -69,6 +69,30 @@ func TestStorefrontFiltersProductsAndEscapesHTML(t *testing.T) {
 	}
 }
 
+func TestStorefrontHidesConfiguredGroupNames(t *testing.T) {
+	api, handler := newTestAPI(t, &fakeWallet{})
+	api.cfg.Wallets = map[string]WalletConfig{"shop": {WebUI: true}}
+	api.cfg.WebUIStores = map[string]WebUIStoreConfig{"cafe": {HideGroupName: true}}
+	api.cfg.WebUITemplateFile = "../../webui/store.html"
+	api.cfg.Products = map[string]Product{
+		"cafe/coffee":      {Description: "Coffee", Currency: "EUR", Price: 350, Wallet: "shop"},
+		"support/donation": {Description: "Donation", MinSats: 21, MaxSats: 1000, Wallet: "shop"},
+	}
+	api.cfg.EncodedLNURLs = map[string]string{
+		"cafe/coffee": "lightning:LNURL1COFFEE", "support/donation": "lightning:LNURL1DONATION",
+	}
+
+	for _, path := range []string{"/lnurl/store", "/lnurl/cafe/store"} {
+		body := storefrontRequest(handler, path).Body.String()
+		requireContains(t, body, "Coffee")
+		if strings.Contains(body, "<h2>cafe</h2>") {
+			t.Errorf("storefront %s contains a hidden group heading", path)
+		}
+	}
+	requireContains(t, storefrontRequest(handler, "/lnurl/store").Body.String(), "<h2>support</h2>")
+	requireContains(t, storefrontRequest(handler, "/lnurl/support/store").Body.String(), "<h2>support</h2>")
+}
+
 func TestStorefrontDisabled(t *testing.T) {
 	_, handler := newTestAPI(t, &fakeWallet{})
 	for _, path := range []string{"/lnurl/store", "/lnur/store"} {

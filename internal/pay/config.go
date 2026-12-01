@@ -23,9 +23,10 @@ type WalletConfig struct {
 }
 
 type WebUIStoreConfig struct {
-	Title        string `json:"title"`
-	TemplateFile string `json:"template_file"`
-	CSSFile      string `json:"css_file"`
+	Title         string `json:"title"`
+	HideGroupName bool   `json:"hide_group_name"`
+	TemplateFile  string `json:"template_file"`
+	CSSFile       string `json:"css_file"`
 }
 
 type Product struct {

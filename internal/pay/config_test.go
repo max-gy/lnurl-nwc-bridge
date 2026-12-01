@@ -28,7 +28,7 @@ func TestLoadConfigProductsFile(t *testing.T) {
 		"db_path": "/var/lib/lnurl-api/quotes.db",
 		"products_file": `+strconv.Quote(productsPath)+`,
 		"webui_title": "Satoshi's Corner",
-		"webui_stores": {"cafe": {"title": "Satoshi's Café", "template_file": "/mnt/cafe.html", "css_file": "/mnt/cafe.css"}},
+		"webui_stores": {"cafe": {"title": "Satoshi's Café", "hide_group_name": true, "template_file": "/mnt/cafe.html", "css_file": "/mnt/cafe.css"}},
 		"webui_template_file": "/mnt/store.html",
 		"webui_css_file": "/mnt/store.css",
 		"wallets": {"shop": {"nwc_uri_file": "/run/secrets/nwc", "webui": true}}
@@ -46,7 +46,7 @@ func TestLoadConfigProductsFile(t *testing.T) {
 		t.Fatal("wallet webui setting was not loaded")
 	}
 	cafe := cfg.WebUIStores["cafe"]
-	if cfg.WebUITitle != "Satoshi's Corner" || cafe.Title != "Satoshi's Café" ||
+	if cfg.WebUITitle != "Satoshi's Corner" || cafe.Title != "Satoshi's Café" || !cafe.HideGroupName ||
 		cafe.TemplateFile != "/mnt/cafe.html" || cafe.CSSFile != "/mnt/cafe.css" {
 		t.Fatalf("storefront settings were not loaded: %#v", cfg)
 	}

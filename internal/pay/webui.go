@@ -66,7 +66,11 @@ func (a *API) storefront(w http.ResponseWriter, r *http.Request) {
 		sort.Slice(products, func(i, j int) bool {
 			return products[i].Description < products[j].Description
 		})
-		page.Groups = append(page.Groups, storefrontGroup{Name: name, Products: products})
+		displayName := name
+		if a.cfg.WebUIStores[name].HideGroupName {
+			displayName = ""
+		}
+		page.Groups = append(page.Groups, storefrontGroup{Name: displayName, Products: products})
 	}
 	sort.Slice(page.Groups, func(i, j int) bool { return page.Groups[i].Name < page.Groups[j].Name })
 	tmpl, err := template.ParseFiles(a.storefrontTemplateFile(group))
