@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/url"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -30,6 +31,7 @@ type WebUIStoreConfig struct {
 }
 
 type Product struct {
+	ImageFile   string `json:"image_file,omitempty"`
 	Description string `json:"description"`
 	Currency    string `json:"currency,omitempty"`
 	Price       int64  `json:"price,omitempty"`
@@ -181,6 +183,9 @@ func (c Config) Validate() error {
 		}
 	}
 	for id, p := range c.Products {
+		if p.ImageFile != "" && !filepath.IsAbs(p.ImageFile) {
+			return fmt.Errorf("product %s image_file must be an absolute path", id)
+		}
 		group, productID, grouped := strings.Cut(id, "/")
 		if (!grouped && !identifier.MatchString(id)) ||
 			(grouped && (!identifier.MatchString(group) || !identifier.MatchString(productID))) ||

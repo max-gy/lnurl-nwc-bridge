@@ -28,6 +28,7 @@ type Quote struct {
 	MinAmount   int64  `json:"min_amount,omitempty"`
 	MaxAmount   int64  `json:"max_amount,omitempty"`
 	Metadata    string `json:"metadata"`
+	Memo        string `json:"memo,omitempty"`
 	Expires     int64  `json:"expires"`
 	State       string `json:"state"`
 	Invoice     string `json:"invoice,omitempty"`

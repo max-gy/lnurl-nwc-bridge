@@ -51,6 +51,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /lnur/store", a.storefront)
 	mux.HandleFunc("GET /lnur/{group}/store", a.storefront)
 	mux.HandleFunc("GET /webui/store.css", a.storefrontCSS)
+	mux.HandleFunc("GET /webui/product-image", a.storefrontImage)
 	mux.HandleFunc("GET /webui/{group}/store.css", a.storefrontCSS)
 	encoded := func(w http.ResponseWriter, r *http.Request) {
 		key := strings.TrimSuffix(r.PathValue("product"), "/encoded")
@@ -177,6 +178,7 @@ func (a *API) metadata(w http.ResponseWriter, r *http.Request) {
 		ID: hex.EncodeToString(id), Product: r.PathValue("product"),
 		Wallet: p.Wallet, Amount: amount, MinAmount: minAmount, MaxAmount: maxAmount,
 		Metadata: string(rawMetadata),
+		Memo:     p.Description,
 		Expires:  time.Now().Add(time.Duration(a.cfg.QuoteTTLSeconds) * time.Second).Unix(),
 		State:    "new",
 	}
@@ -227,7 +229,7 @@ func (a *API) invoice(w http.ResponseWriter, r *http.Request) {
 		hash := sha256.Sum256([]byte(q.Metadata))
 		ctx, cancel := context.WithTimeout(r.Context(), a.cfg.Timeout())
 		defer cancel()
-		result, err := wallet.MakeInvoice(ctx, q.Amount, hex.EncodeToString(hash[:]), a.cfg.InvoiceTTLSeconds)
+		result, err := wallet.MakeInvoice(ctx, q.Amount, q.Memo, hex.EncodeToString(hash[:]), a.cfg.InvoiceTTLSeconds)
 		if err != nil {
 			a.fail(w, "invoice request failed or its outcome is unknown; scan the QR again", err)
 			return

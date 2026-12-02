@@ -27,7 +27,7 @@ var ErrWalletOffline = errors.New("wallet connection is not ready")
 
 type Wallet interface {
 	Ready() bool
-	MakeInvoice(context.Context, int64, string, int) (WalletInvoice, error)
+	MakeInvoice(context.Context, int64, string, string, int) (WalletInvoice, error)
 	LookupInvoice(context.Context, string) (WalletStatus, error)
 }
 
@@ -502,13 +502,14 @@ func (n *NWC) call(ctx context.Context, method string, params any, result any) e
 	}
 }
 
-func (n *NWC) MakeInvoice(ctx context.Context, amount int64, descriptionHash string, expiry int) (WalletInvoice, error) {
+func (n *NWC) MakeInvoice(ctx context.Context, amount int64, memo, descriptionHash string, expiry int) (WalletInvoice, error) {
 	var result WalletInvoice
 	params := struct {
 		Amount          int64  `json:"amount"`
+		Description     string `json:"description,omitempty"`
 		DescriptionHash string `json:"description_hash"`
 		Expiry          int    `json:"expiry"`
-	}{amount, descriptionHash, expiry}
+	}{amount, memo, descriptionHash, expiry}
 	err := n.call(ctx, "make_invoice", params, &result)
 	return result, err
 }

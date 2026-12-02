@@ -117,12 +117,13 @@ func TestNWCRelayRoundTripAndReconnect(t *testing.T) {
 							Params struct {
 								Amount int64  `json:"amount"`
 								Hash   string `json:"description_hash"`
+								Memo   string `json:"description"`
 								Expiry int    `json:"expiry"`
 							} `json:"params"`
 						}
 						if err := json.Unmarshal([]byte(plain), &request); err != nil ||
 							request.Method != "make_invoice" || request.Params.Amount != 100000 ||
-							request.Params.Hash != hex.EncodeToString(hash[:]) || request.Params.Expiry != 300 {
+							request.Params.Hash != hex.EncodeToString(hash[:]) || request.Params.Memo != "Bier" || request.Params.Expiry != 300 {
 							failures <- errors.New("request does not preserve invoice parameters")
 							return
 						}
@@ -194,7 +195,7 @@ func TestNWCRelayRoundTripAndReconnect(t *testing.T) {
 				t.Helper()
 				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 				defer cancel()
-				got, err := client.MakeInvoice(ctx, 100000, hex.EncodeToString(hash[:]), 300)
+				got, err := client.MakeInvoice(ctx, 100000, "Bier", hex.EncodeToString(hash[:]), 300)
 				if err != nil || got != invoice {
 					t.Fatalf("NWC round trip failed: %v", err)
 				}

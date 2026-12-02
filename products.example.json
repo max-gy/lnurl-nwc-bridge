@@ -11,7 +11,8 @@
       "description": "Espresso",
       "min_sats": 5000,
       "max_sats": 5000,
-      "wallet": "shop"
+      "wallet": "shop",
+      "image_file": "/etc/lnurl-api/webui/images/espresso.webp"
     }
   },
   "support": {

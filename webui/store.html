@@ -24,8 +24,9 @@
       {{if .Name}}<h2>{{.Name}}</h2>{{end}}
       <ul role="list">
         {{range .Products}}
-        <li>
+        <li data-product="{{.ID}}"{{if .ImageURL}} class="has-product-image"{{end}}>
           <a href="{{.LNURL}}">
+            {{if .ImageURL}}<img class="product-image" src="{{.ImageURL}}" alt="" loading="lazy">{{end}}
             <p class="description">{{.Description}}</p>
             <div>
               <p class="price price--sats"{{if ne .Price .Sats}} data-sats-estimate{{end}}>{{.Sats}}</p>
@@ -56,8 +57,9 @@
             signal: AbortSignal.timeout(25_000)
           });
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          const page = new DOMParser().parseFromString(await response.text(), "text/html");
-          const updated = estimates(page);
+          const page = document.createElement("template");
+          page.innerHTML = await response.text();
+          const updated = estimates(page.content);
           for (const [link, price] of prices) {
             price.textContent = updated.get(link)?.textContent ?? "Sats estimate unavailable";
           }

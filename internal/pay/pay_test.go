@@ -172,7 +172,7 @@ type fakeWallet struct {
 }
 
 func (f *fakeWallet) Ready() bool { return !f.offline }
-func (f *fakeWallet) MakeInvoice(ctx context.Context, amount int64, hash string, expiry int) (WalletInvoice, error) {
+func (f *fakeWallet) MakeInvoice(ctx context.Context, amount int64, _, hash string, expiry int) (WalletInvoice, error) {
 	f.calls.Add(1)
 	if f.fail {
 		return WalletInvoice{}, errors.New("simulated uncertain delivery")

@@ -6,8 +6,10 @@ import (
 	"crypto/rand"
 	"fmt"
 	"html/template"
+	"io"
 	"math/big"
 	"net/http"
+	"net/url"
 	"os"
 	"sort"
 	"strconv"
@@ -18,6 +20,8 @@ import (
 )
 
 type storefrontProduct struct {
+	ImageURL    string
+	ID          string
 	Description string
 	Price       string
 	Sats        string
@@ -62,9 +66,20 @@ func (a *API) storefront(w http.ResponseWriter, r *http.Request) {
 			name = productGroup
 		}
 		item := storefrontProduct{
+			ID:          id,
 			Description: product.Description,
 			Price:       storefrontPrice(product),
 			LNURL:       template.URL(lnurl),
+		}
+		if product.ImageFile != "" {
+			info, err := os.Stat(product.ImageFile)
+			if err == nil && info.Mode().IsRegular() {
+				item.ImageURL = "/webui/product-image?product=" + url.QueryEscape(id)
+			} else if err != nil && !os.IsNotExist(err) {
+				a.log.Warn("Cannot check product image", "product", id, "error", err)
+			} else if err == nil {
+				a.log.Warn("Product image is not a regular file", "product", id)
+			}
 		}
 		if product.Currency == "" {
 			item.Sats = item.Price
@@ -117,7 +132,7 @@ func (a *API) storefront(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'nonce-"+page.ScriptNonce+"'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src 'self' data:; script-src 'nonce-"+page.ScriptNonce+"'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	_, _ = body.WriteTo(w)
 }
@@ -148,6 +163,44 @@ func (a *API) storefrontCSSFile(group string) string {
 		return a.cfg.WebUIStores[group].CSSFile
 	}
 	return a.cfg.WebUICSSFile
+}
+
+func (a *API) storefrontImage(w http.ResponseWriter, r *http.Request) {
+	product, ok := a.cfg.Products[r.URL.Query().Get("product")]
+	if !ok || product.ImageFile == "" || product.Hidden || !a.cfg.Wallets[product.Wallet].WebUI {
+		http.NotFound(w, r)
+		return
+	}
+	info, err := os.Stat(product.ImageFile)
+	if err != nil {
+		a.storefrontError(w, "Cannot stat product image", err)
+		return
+	}
+	if !info.Mode().IsRegular() {
+		a.storefrontError(w, "Invalid product image", fmt.Errorf("expected a regular file"))
+		return
+	}
+	f, err := os.Open(product.ImageFile)
+	if err != nil {
+		a.storefrontError(w, "Cannot open product image", err)
+		return
+	}
+	defer f.Close()
+	var header [512]byte
+	n, err := f.ReadAt(header[:], 0)
+	if err != nil && err != io.EOF {
+		a.storefrontError(w, "Cannot read product image", err)
+		return
+	}
+	contentType := http.DetectContentType(header[:n])
+	switch contentType {
+	case "image/png", "image/jpeg", "image/gif", "image/webp":
+	default:
+		a.storefrontError(w, "Invalid product image", fmt.Errorf("unsupported content type %s", contentType))
+		return
+	}
+	w.Header().Set("Content-Type", contentType)
+	http.ServeContent(w, r, "", info.ModTime(), f)
 }
 
 func (a *API) storefrontCSS(w http.ResponseWriter, r *http.Request) {

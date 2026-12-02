@@ -114,6 +114,37 @@ func TestStorefrontHidesConfiguredGroupNames(t *testing.T) {
 	requireContains(t, storefrontRequest(handler, "/lnurl/support/store").Body.String(), "<h2>support</h2>")
 }
 
+func TestStorefrontProductImage(t *testing.T) {
+	api, handler := newTestAPI(t, &fakeWallet{})
+	api.cfg.Wallets = map[string]WalletConfig{"shop": {WebUI: true}}
+	api.cfg.WebUITemplateFile = "../../webui/store.html"
+	path := filepath.Join(t.TempDir(), "coffee.png")
+	pngHeader := "\x89PNG\r\n\x1a\n"
+	writeStorefrontAsset(t, path, pngHeader)
+	api.cfg.Products = map[string]Product{
+		"cafe/coffee": {Description: "Coffee", MinSats: 5000, MaxSats: 5000, Wallet: "shop", ImageFile: path},
+	}
+	api.cfg.EncodedLNURLs = map[string]string{"cafe/coffee": "lightning:LNURL1COFFEE"}
+
+	imageURL := "/webui/product-image?product=cafe%2Fcoffee"
+	requireContains(t, storefrontRequest(handler, "/lnurl/store").Body.String(), `src="`+imageURL+`"`)
+	rec := storefrontRequest(handler, imageURL)
+	if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "image/png" || rec.Body.String() != pngHeader {
+		t.Fatalf("unexpected image response: %d %v", rec.Code, rec.Header())
+	}
+	if rec := storefrontRequest(handler, "/webui/product-image?product="+path); rec.Code != http.StatusNotFound {
+		t.Fatalf("image lookup by path returned %d; want 404", rec.Code)
+	}
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	body := storefrontRequest(handler, "/lnurl/store").Body.String()
+	requireContains(t, body, "lightning:LNURL1COFFEE")
+	if strings.Contains(body, "<img") || strings.Contains(body, "has-product-image") {
+		t.Fatal("storefront rendered an image for a missing file")
+	}
+}
+
 func TestStorefrontDisabled(t *testing.T) {
 	_, handler := newTestAPI(t, &fakeWallet{})
 	for _, path := range []string{"/lnurl/store", "/lnur/store"} {

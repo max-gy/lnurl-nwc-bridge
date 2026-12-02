@@ -77,10 +77,27 @@ Customize [webui/store.html](webui/store.html) and
 `webui_template_file` and `webui_css_file`. The defaults are
 `/etc/lnurl-api/webui/store.html` and `/etc/lnurl-api/webui/store.css`.
 The template uses Go's `html/template` syntax and receives `Title`, `Stylesheet`,
-and `Groups`; each group has `Name` and `Products`, with `Description`, `Price`,
+and `Groups`; each group has `Name` and `Products`, with `ID`, `Description`, `Price`,
 `Sats`, and `LNURL`. Use `<link rel="stylesheet" href="{{.Stylesheet}}">` to select the
 correct stylesheet automatically. The global stylesheet is served at
 `/webui/store.css`; group stylesheets use `/webui/{group}/store.css`.
+
+Set `"image_file": "/etc/lnurl-api/webui/images/espresso.webp"` on a product
+to use a local PNG, JPEG, GIF, or WebP as its card artwork. Use an absolute
+path inside the running container and mount the image or directory read-only.
+Restart the service after changing the product configuration.
+
+Cards without `image_file`, or whose image file is missing, show the translucent beer-bottle outline. Override
+that placeholder in your stylesheet with a data URL, or remove it with `none`:
+
+```css
+[data-product="cafe/espresso"] {
+  --card-image: none;
+}
+```
+
+Use the product ID for ungrouped products and `group/product` for grouped
+products. The storefront permits same-origin and embedded `data:` images.
 
 A group can override either asset independently:
 
@@ -103,6 +120,10 @@ NWC pairing URIs are credentials. Configure them through separate secret files,
 not directly in the JSON configuration, environment variables, or source
 control. Restrict connections to the operations the service requires:
 `make_invoice` and `lookup_invoice`.
+
+New invoice requests include the product description as a memo alongside the
+required LNURL metadata hash. The wallet provider decides whether to display
+the memo. Existing payment links do not change.
 
 Production deployments should use HTTPS and secure `wss://` relay connections.
 The service listens on port `8080` by default and stores its database at the
